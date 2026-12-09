@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Escape Room: Das Grab des Khepron</title>
+<style>
+:root{--bg:#0d0905;--panel:#1f1710;--line:#4d3b25;--txt:#f5ead3;--mut:#c4b08c;--ac:#f2c14e;--ok:#7be495;--bad:#ff6b5b;--warn:#ffb347;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#14213f,var(--bg) 70%);color:var(--txt);font:17px/1.5 system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit;touch-action:manipulation}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+h1,h2{line-height:1.25;margin:.4em 0}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.btn{min-height:48px;padding:8px 18px;border:2px solid var(--ac);border-radius:10px;background:#ffffff0d;font:700 16px var(--mono);color:var(--ac)}
+.btn small{display:block;font:14px system-ui;color:var(--mut)}
+.btn.ok{border-color:var(--ok);color:var(--ok)}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn.warn{border-color:var(--warn);color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+.card>svg{display:block;max-width:100%;margin:0 auto}
+.term{min-height:190px;font:17px/1.7 var(--mono);color:var(--ok);background:#031209;border:1px solid var(--line);border-radius:12px;padding:16px}
+.term .v{color:var(--bad);font-weight:700;font-size:1.15em}
+#hud{position:sticky;top:0;z-index:60;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:60px;padding:6px 12px;background:#04070df2;border-bottom:1px solid var(--line);font-family:var(--mono)}
+#hud>b{color:var(--bad)}
+#hud>div:last-child{white-space:nowrap}
+@media(max-width:480px){#hud>b{display:none}}
+#timer{position:relative;font-size:30px;font-weight:700;color:var(--warn)}
+#timer.danger{color:var(--bad)}
+.pen{position:absolute;left:50%;top:100%;translate:-50% 0;background:var(--bad);color:#14040a;font-size:19px;padding:0 10px;border-radius:6px;animation:pen 1.6s forwards;white-space:nowrap}
+@keyframes pen{70%{opacity:1}to{opacity:0;transform:translateY(24px)}}
+.slot{display:inline-block;width:36px;text-align:center;border:1px solid var(--line);border-radius:6px;margin-left:5px;font-size:22px;color:var(--mut)}
+.slot.lit{border-color:var(--ok);color:var(--ok)}
+.scene{display:block;width:100%;height:auto;max-height:calc(100vh - 170px)}
+.lab{display:block;font-weight:700;margin:12px 0 6px}
+#name{width:100%;max-width:360px;flex:none}
+.fsb{min-height:44px;padding:4px 12px;margin-right:6px;font-size:14px}
+@media(max-width:480px){.fsb{display:none}}
+.hot{cursor:pointer}
+.hot:hover,.hot:focus-visible{filter:drop-shadow(0 0 10px var(--ac))}
+#modal{position:fixed;inset:0;z-index:50;background:#020409e8;overflow:auto;padding:66px 10px 150px}
+#panel{max-width:740px;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.opt{display:block;width:100%;text-align:left;min-height:48px;margin-top:8px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#ffffff08}
+.opt.ok{border-color:var(--ok);background:#39ff8818}
+.opt.bad{border-color:var(--bad);background:#ff5c771c}
+.opt small{display:block;margin-top:4px;color:var(--mut)}
+input{flex:1;min-width:150px;height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:#070c17;color:var(--txt)}
+.why{margin-top:10px;padding:10px 12px;border-radius:8px;border-left:5px solid var(--bad);background:#ff5c771c}
+.why.ok{border-color:var(--ok);background:#39ff8818}
+.why.info{border-color:var(--ac);background:#f2c14e14}
+.mut{color:var(--mut);font-size:15px}
+.fix{border-color:var(--warn)}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}
+.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.tbl-wrap{overflow-x:auto}
+.unlock{text-align:center;border-color:var(--ok);font:700 22px var(--mono);color:var(--ok)}
+.unlock b{font-size:40px}
+.wheel{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:90px}
+.wheel output{font:700 46px var(--mono);width:76px;text-align:center;border:2px solid var(--line);border-radius:10px}
+#chat{position:fixed;left:10px;bottom:10px;z-index:55;width:min(360px,calc(100% - 20px));pointer-events:none}
+.msg{background:#24081ef5;border:1px solid var(--bad);border-radius:8px;padding:6px 10px;margin-top:6px;font:14px var(--mono);animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#flash{position:fixed;inset:0;z-index:90;pointer-events:none;background:#ff0030;opacity:0}
+#flash.on{animation:fl .5s}
+@keyframes fl{20%{opacity:.4}}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}#flash{display:none}}
+</style>
+</head>
+<body>
+<header id="hud" hidden></header>
+<main id="app" class="wrap"></main>
+<div id="modal" hidden><div id="panel" class="card" role="dialog" aria-modal="true"></div></div>
+<div id="chat" aria-live="polite"></div>
+<div id="flash"></div>
+<script>
+'use strict';
+/*GAME_START : pro Spiel ersetzen*/
+const f=x=>x.toLocaleString('de-DE',{maximumFractionDigits:2});
+const R1=x=>Math.round(x*10)/10;
+const I=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const PI=Math.PI;
+/* Skizzen */
+const FS='fill:none;stroke:#f5ead3;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round';
+const FH='fill:none;stroke:#f5ead3;stroke-width:1.6;stroke-dasharray:6 5;opacity:.7';
+const FB='fill:none;stroke:#7cc4ff;stroke-width:3;stroke-dasharray:7 5';
+const FO='fill:none;stroke:#ffb347;stroke-width:3.5;stroke-linecap:round';
+const pth=(d,s=FS)=>`<path d="${d}" style="${s}"/>`;
+const lab=(x,y,t,a='middle',c='#f2c14e')=>t?`<text x="${x}" y="${y}" font-size="17" font-weight="700" text-anchor="${a}" fill="${c}" font-family="system-ui,sans-serif" style="paint-order:stroke;stroke:#1f1710;stroke-width:5px;stroke-linejoin:round">${t}</text>`:'';
+const svgF=b=>`<svg viewBox="0 0 300 210" width="300" role="img" aria-label="Skizze (nicht maßstabsgetreu)">${b}</svg>`;
+const FIG={
+  quader:(a,b,c)=>svgF(pth('M60 75H200V165H60Z M60 75L100 40H240L200 75 M200 165L240 130V40')+pth('M60 165L100 130H240 M100 130V40',FH)+lab(130,190,a)+lab(228,165,b,'start')+lab(248,90,c,'start')),
+  prisma:(a,b,h)=>svgF(pth('M50 165H150L50 80Z M150 165L260 125L160 40L50 80 M50 152H63V165')+pth('M50 165L160 125 M160 125H260 M160 125V40',FH)+lab(100,190,a)+lab(42,128,b,'end')+lab(212,166,h,'start')),
+  zyl:(r,h,useD)=>svgF(pth('M75 50A75 18 0 1 0 225 50A75 18 0 1 0 75 50 M75 50V160 M225 50V160 M75 160A75 18 0 0 0 225 160')+pth('M75 160A75 18 0 0 1 225 160',FH)+pth(useD?'M75 50H225':'M150 50H225')+lab(useD?150:188,26,r)+lab(234,112,h,'start')),
+  pyr:(a,h,hs)=>svgF(pth('M55 165H185L245 125 M150 25L55 165 M150 25L185 165 M150 25L245 125')+pth('M55 165L115 125H245 M150 25L115 125',FH)+pth('M150 25V145',FB)+(hs?pth('M150 25L120 165',FO):'')+lab(120,190,a)+lab(158,92,h,'start','#7cc4ff')+lab(92,100,hs,'end','#ffb347')),
+  kegel:(r,h,s)=>svgF(pth('M70 165L150 25L230 165 M70 165A80 20 0 0 0 230 165 M150 165H230')+pth('M70 165A80 20 0 0 1 230 165',FH)+pth('M150 25V165',FB)+(s?pth('M150 25L230 165',FO):'')+lab(190,206,r)+lab(142,108,h,'end','#7cc4ff')+lab(200,86,s,'start','#ffb347')),
+  kugel:r=>svgF(`<circle cx="150" cy="100" r="75" style="${FS}"/>`+pth('M75 100A75 18 0 0 0 225 100 M150 100H225')+pth('M75 100A75 18 0 0 1 225 100',FH)+'<circle cx="150" cy="100" r="3.5" fill="#f5ead3"/>'+lab(188,90,r))
+};
+const cm=x=>f(x)+' cm';
+/* Eingabe-Aufgabe: Wert auf 1 Stelle gerundet, Toleranz für π-Rundung */
+const inp=(q,v,unit,fig,why,chk)=>({q,a:[R1(v)],unit,tol:Math.max(.1,v*.0015),fig,why:why.replace('#',f(R1(v))),chk});
+const PYR=[[6,4,5],[8,3,5],[10,12,13],[16,6,10],[12,8,10],[24,5,13]];
+const KEG=[[3,4,5],[4,3,5],[6,8,10],[8,6,10],[5,12,13],[9,12,15]];
+const PRI=[[3,4,5],[4,3,5],[6,8,10],[8,6,10],[5,12,13]];
+const pick=a=>a[Math.random()*a.length|0];
+function genBasis(){
+  const w=I(2,9),[a,b,c]=[I(3,12),I(2,8),I(2,10)],[d,e,g]=[I(3,10),I(2,8),I(2,9)],[k1,k2,ph]=[I(2,8),I(2,8),I(3,12)],[r,h]=[I(2,7),I(3,12)],r2=I(2,9);
+  return[
+    inp(`Ein Würfel hat die Kante a = ${cm(w)}. Berechne das Volumen.`,w**3,'cm³',FIG.quader('a = '+cm(w),'',''),`V = a · a · a = ${w} · ${w} · ${w} = # cm³.`,{k:'wuerfelV',a:w}),
+    inp(`Ein Quader hat a = ${cm(a)}, b = ${cm(b)} und c = ${cm(c)}. Berechne das Volumen.`,a*b*c,'cm³',FIG.quader('a = '+cm(a),'b = '+cm(b),'c = '+cm(c)),`V = a · b · c = ${a} · ${b} · ${c} = # cm³.`,{k:'quaderV',a,b,c}),
+    inp(`Ein Quader hat a = ${cm(d)}, b = ${cm(e)} und c = ${cm(g)}. Berechne die Oberfläche.`,2*(d*e+d*g+e*g),'cm²',FIG.quader('a = '+cm(d),'b = '+cm(e),'c = '+cm(g)),`O = 2 · (a · b + a · c + b · c) = 2 · (${d*e} + ${d*g} + ${e*g}) = # cm². 6 Flächen, je 2 gleich.`,{k:'quaderO',a:d,b:e,c:g}),
+    inp(`Ein Prisma hat ein rechtwinkliges Dreieck mit den Katheten a = ${cm(k1)} und b = ${cm(k2)} als Grundfläche. Es ist h = ${cm(ph)} lang. Berechne das Volumen.`,k1*k2/2*ph,'cm³',FIG.prisma('a = '+cm(k1),'b = '+cm(k2),'h = '+cm(ph)),`G = a · b : 2 = ${f(k1*k2/2)} cm². V = G · h = ${f(k1*k2/2)} · ${ph} = # cm³.`,{k:'prismaV',a:k1,b:k2,h:ph}),
+    inp(`Ein Zylinder hat r = ${cm(r)} und h = ${cm(h)}. Berechne das Volumen.`,PI*r*r*h,'cm³',FIG.zyl('r = '+cm(r),'h = '+cm(h)),`V = π · r² · h = π · ${r}² · ${h} ≈ # cm³.`,{k:'zylV',r,h}),
+    inp(`Die Grundfläche eines Zylinders ist ein Kreis mit r = ${cm(r2)}. Berechne die Grundfläche G.`,PI*r2*r2,'cm²',FIG.zyl('r = '+cm(r2),''),`G = π · r² = π · ${r2}² ≈ # cm². r² heißt r · r.`,{k:'kreisG',r:r2})
+  ];
+}
+function genStandard(){
+  const [d,h1]=[2*I(2,7),I(3,12)],[r2,h2]=[I(2,7),I(3,12)],[r3,h3]=[I(2,7),I(3,12)],[a,h4]=[I(2,10),3*I(1,4)],[r5,h5]=[I(2,7),I(3,12)],r6=I(2,9);
+  return[
+    inp(`Ein Zylinder hat den Durchmesser d = ${cm(d)} und h = ${cm(h1)}. Berechne das Volumen.`,PI*(d/2)**2*h1,'cm³',FIG.zyl('d = '+cm(d),'h = '+cm(h1),true),`r = d : 2 = ${d/2} cm. V = π · r² · h = π · ${d/2}² · ${h1} ≈ # cm³.`,{k:'zylV',r:d/2,h:h1}),
+    inp(`Ein Zylinder hat r = ${cm(r2)} und h = ${cm(h2)}. Berechne die Oberfläche.`,2*PI*r2*r2+2*PI*r2*h2,'cm²',FIG.zyl('r = '+cm(r2),'h = '+cm(h2)),`O = 2 · π · r² + 2 · π · r · h = 2 · π · ${r2}² + 2 · π · ${r2} · ${h2} ≈ # cm². Boden und Deckel zählen beide.`,{k:'zylO',r:r2,h:h2}),
+    inp(`Ein Zylinder hat r = ${cm(r3)} und h = ${cm(h3)}. Berechne die Mantelfläche.`,2*PI*r3*h3,'cm²',FIG.zyl('r = '+cm(r3),'h = '+cm(h3)),`M = 2 · π · r · h = 2 · π · ${r3} · ${h3} ≈ # cm². Abgerollt ist der Mantel ein Rechteck.`,{k:'zylM',r:r3,h:h3}),
+    inp(`Eine quadratische Pyramide hat a = ${cm(a)} und h = ${cm(h4)}. Berechne das Volumen.`,a*a*h4/3,'cm³',FIG.pyr('a = '+cm(a),'h = '+cm(h4)),`V = ⅓ · a² · h = ⅓ · ${a}² · ${h4} = # cm³.`,{k:'pyrV',a,h:h4}),
+    inp(`Ein Kegel hat r = ${cm(r5)} und h = ${cm(h5)}. Berechne das Volumen.`,PI*r5*r5*h5/3,'cm³',FIG.kegel('r = '+cm(r5),'h = '+cm(h5)),`V = ⅓ · π · r² · h = ⅓ · π · ${r5}² · ${h5} ≈ # cm³.`,{k:'kegelV',r:r5,h:h5}),
+    inp(`Eine Kugel hat r = ${cm(r6)}. Berechne das Volumen.`,4/3*PI*r6**3,'cm³',FIG.kugel('r = '+cm(r6)),`V = 4/3 · π · r³ = 4/3 · π · ${r6}³ ≈ # cm³.`,{k:'kugelV',r:r6})
+  ];
+}
+function genProfi(){
+  const p1=pick(PYR),p2=pick(PYR.filter(x=>x!==p1)),k1=pick(KEG),k2=pick(KEG.filter(x=>x!==k1)),r=I(2,9),[ua,uh]=[I(2,9),3*I(1,4)],pr=pick(PRI),ph=I(3,10);
+  const uv=ua*ua*uh/3;
+  return[
+    inp(`Eine quadratische Pyramide hat a = ${cm(p1[0])} und h = ${cm(p1[1])}. Berechne die Mantelfläche.`,2*p1[0]*p1[2],'cm²',FIG.pyr('a = '+cm(p1[0]),'h = '+cm(p1[1]),'hₛ = ?'),`hₛ = √(h² + (a : 2)²) = √(${p1[1]}² + ${p1[0]/2}²) = ${p1[2]} cm. M = 4 · a · hₛ : 2 = # cm².`,{k:'pyrM',a:p1[0],h:p1[1]}),
+    inp(`Eine quadratische Pyramide hat a = ${cm(p2[0])} und h = ${cm(p2[1])}. Berechne die Oberfläche.`,p2[0]**2+2*p2[0]*p2[2],'cm²',FIG.pyr('a = '+cm(p2[0]),'h = '+cm(p2[1]),'hₛ = ?'),`hₛ = √(${p2[1]}² + ${p2[0]/2}²) = ${p2[2]} cm. O = a² + 4 · a · hₛ : 2 = ${p2[0]**2} + ${2*p2[0]*p2[2]} = # cm².`,{k:'pyrO',a:p2[0],h:p2[1]}),
+    inp(`Ein Kegel hat r = ${cm(k1[0])} und h = ${cm(k1[1])}. Berechne die Mantelfläche.`,PI*k1[0]*k1[2],'cm²',FIG.kegel('r = '+cm(k1[0]),'h = '+cm(k1[1]),'s = ?'),`s = √(r² + h²) = √(${k1[0]}² + ${k1[1]}²) = ${k1[2]} cm. M = π · r · s = π · ${k1[0]} · ${k1[2]} ≈ # cm².`,{k:'kegelM',r:k1[0],h:k1[1]}),
+    inp(`Ein Kegel hat r = ${cm(k2[0])} und h = ${cm(k2[1])}. Berechne die Oberfläche.`,PI*k2[0]**2+PI*k2[0]*k2[2],'cm²',FIG.kegel('r = '+cm(k2[0]),'h = '+cm(k2[1]),'s = ?'),`s = √(${k2[0]}² + ${k2[1]}²) = ${k2[2]} cm. O = π · r² + π · r · s ≈ # cm².`,{k:'kegelO',r:k2[0],h:k2[1]}),
+    inp(`Eine Kugel hat r = ${cm(r)}. Berechne die Oberfläche.`,4*PI*r*r,'cm²',FIG.kugel('r = '+cm(r)),`O = 4 · π · r² = 4 · π · ${r}² ≈ # cm².`,{k:'kugelO',r}),
+    inp(`Eine quadratische Pyramide hat a = ${cm(ua)} und V = ${f(uv)} cm³. Wie hoch ist sie?`,uh,'cm',FIG.pyr('a = '+cm(ua),'h = ?'),`V = ⅓ · a² · h, also h = 3 · V : a² = 3 · ${f(uv)} : ${ua*ua} = # cm.`,{k:'pyrH',a:ua,V:uv}),
+    inp(`Ein Prisma hat ein rechtwinkliges Dreieck mit den Katheten a = ${cm(pr[0])} und b = ${cm(pr[1])} als Grundfläche. Es ist h = ${cm(ph)} lang. Berechne die Oberfläche.`,pr[0]*pr[1]+(pr[0]+pr[1]+pr[2])*ph,'cm²',FIG.prisma('a = '+cm(pr[0]),'b = '+cm(pr[1]),'h = '+cm(ph)),`c = √(a² + b²) = ${pr[2]} cm. O = 2 · G + M = 2 · ${f(pr[0]*pr[1]/2)} + (${pr[0]} + ${pr[1]} + ${pr[2]}) · ${ph} = # cm².`,{k:'prismaO',a:pr[0],b:pr[1],h:ph})
+  ];
+}
+const J=(q,ok,why)=>({q,ok,why});
+const C=(q,ok,w1,w2)=>({q,o:[{t:ok[0],why:ok[1],ok:true},{t:w1[0],why:w1[1]},{t:w2[0],why:w2[1]}]});
+const GAME={
+  id:'koerper-grab-k10-v3', lang:'de', title:'Escape Room: Das Grab des Khepron',
+  time:0, penalty:0, hintCost:0, fx:true, once:false,
+  villain:{name:'KHEPRON',
+    intro:['> Die Fackel flackert. Hinter euch fällt ein Stein in den Gang.','„Wer mein Grab betritt, bleibt für immer hier.“','> Der Ausgang ist versiegelt.'],
+    brief:'Ihr seid in einer Pyramide eingeschlossen. Der Ausgang hat ein Zahlenschloss mit drei Ziffern. Löst die Rätsel an Wandinschrift, Sarkophag und Schatztruhe. Ihr habt so viel Zeit, wie ihr braucht. Rechnet sorgfältig: Jeder Fehler wird gezählt.',
+    start:'Rechnet nur. Ich zähle jeden Fehler.', taunts:['Falsch! Ich zähle mit.','Daneben! Noch ein Fehler für meine Liste.','Hahaha! So kommt ihr hier nie raus.'],
+    solved:'Was?! Ihr habt eine Ziffer gefunden.', next:'Ihr seid in der nächsten Kammer.', win:'Unmöglich! Ihr seid entkommen.', lose:'Der Sand hat die Kammer gefüllt. Das Grab bleibt zu.'},
+  levels:{basis:['Basis','Quader, Prisma, Zylinder'],standard:['Standard','Zylinder, Pyramide, Kegel, Kugel'],profi:['Profi','Mantel und Oberfläche mit Pythagoras']},
+  stations:[
+    {name:'Wandinschrift',icon:'📜',type:'judge',n:5,task:'Die Inschrift enthält falsche Rechnungen. Richtig oder falsch?',hint:'Prüfe jede Aussage: Radius oder Durchmesser? Bei einer Spitze ⅓? Alle Flächen gezählt? Passt die Einheit?',pool:{
+      basis:[
+        J('Ein Volumen gibt man in cm³ an.',true,'Ein Volumen misst man in kleinen Würfeln: cm³.'),
+        J('Für jedes Prisma gilt: V = G · h.',true,'Grundfläche mal Höhe gilt für alle Prismen, auch für den Quader.'),
+        J('Ein Würfel mit a = 2 cm hat das Volumen 8 cm³.',true,'V = 2 · 2 · 2 = 8 cm³.'),
+        J('Ein Quader hat 6 Flächen. Je 2 davon sind gleich groß.',true,'Unten und oben, vorne und hinten, links und rechts.'),
+        J('Die Grundfläche eines Zylinders ist ein Kreis.',true,'Boden und Deckel sind Kreise.'),
+        J('Ein Quader mit a = 2 cm, b = 3 cm und c = 4 cm hat V = 9 cm³.',false,'Beim Volumen multipliziert man: V = 2 · 3 · 4 = 24 cm³.'),
+        J('Ein Würfel mit a = 3 cm hat V = 9 cm³.',false,'9 ist nur a². Das Volumen ist a³ = 3 · 3 · 3 = 27 cm³.'),
+        J('Eine Oberfläche gibt man in cm³ an.',false,'Die Oberfläche ist eine Fläche: cm².'),
+        J('Ein Dreiecksprisma mit den Katheten 3 cm und 4 cm und der Länge 10 cm hat V = 120 cm³.',false,'„: 2“ vergessen. G = 3 · 4 : 2 = 6 cm², V = 6 · 10 = 60 cm³.'),
+        J('Bei einem Zylinder mit d = 10 cm setzt man r = 10 cm in die Formel ein.',false,'Der Radius ist der halbe Durchmesser: r = 10 : 2 = 5 cm.')],
+      standard:[
+        J('Für Pyramide und Kegel gilt: V = ⅓ · G · h.',true,'Körper mit Spitze haben ein Drittel vom Volumen des passenden Prismas bzw. Zylinders.'),
+        J('Ein Kegel hat ein Drittel vom Volumen eines Zylinders mit gleicher Grundfläche und Höhe.',true,'Darum steht in der Kegelformel ⅓.'),
+        J('Für die Oberfläche eines Zylinders gilt: O = 2 · G + M.',true,'Boden, Deckel und Mantel.'),
+        J('Der Mantel eines Zylinders ist abgerollt ein Rechteck.',true,'Breite = Umfang 2 · π · r, Höhe = h.'),
+        J('Eine Pyramide mit a = 3 cm und h = 4 cm hat V = 12 cm³.',true,'V = ⅓ · 3² · 4 = ⅓ · 36 = 12 cm³.'),
+        J('Eine Pyramide mit G = 36 cm² und h = 5 cm hat V = 180 cm³.',false,'⅓ vergessen. V = ⅓ · 36 · 5 = 60 cm³.'),
+        J('Für das Volumen einer Kugel gilt: V = 4 · π · r².',false,'Das ist die Oberfläche. Das Volumen ist V = 4/3 · π · r³.'),
+        J('Ein Zylinder mit r = 3 cm und h = 5 cm hat V = π · 6 · 5 cm³.',false,'r² heißt r · r = 9, nicht r · 2. V = π · 9 · 5 ≈ 141,4 cm³.'),
+        J('Die Oberfläche eines Zylinders besteht nur aus 2 Kreisen.',false,'Der Mantel fehlt. O = 2 · G + M.'),
+        J('Ein Kegel mit r = 3 cm und h = 4 cm hat V = 36 · π cm³.',false,'⅓ vergessen. V = ⅓ · π · 9 · 4 = 12 · π ≈ 37,7 cm³.')],
+      profi:[
+        J('Für den Mantel einer Pyramide braucht man die Seitenhöhe hₛ, nicht die Körperhöhe h.',true,'Die Dreiecke stehen schräg. Ihre Höhe ist hₛ.'),
+        J('Bei einem Kegel mit r = 3 cm und h = 4 cm ist die Mantellinie s = 5 cm.',true,'s = √(3² + 4²) = √25 = 5 cm.'),
+        J('Verdoppelt man den Radius einer Kugel, wird ihr Volumen 8-mal so groß.',true,'r³: 2 · 2 · 2 = 8.'),
+        J('Für die Seitenhöhe einer quadratischen Pyramide gilt: hₛ² = h² + (a : 2)².',true,'h, a : 2 und hₛ bilden ein rechtwinkliges Dreieck.'),
+        J('Für die Oberfläche einer Kugel gilt: O = 4 · π · r².',true,'Das ist die Formel für die Kugeloberfläche.'),
+        J('Die Mantelfläche eines Kegels berechnet man mit M = π · r · h.',false,'Man braucht die Mantellinie s: M = π · r · s.'),
+        J('Verdoppelt man den Radius eines Zylinders, verdoppelt sich sein Volumen.',false,'Der Radius steht im Quadrat: 2² = 4. Das Volumen wird 4-mal so groß.'),
+        J('Bei einer Pyramide mit a = 6 cm und h = 4 cm ist hₛ = 4 cm.',false,'hₛ = √(4² + 3²) = √25 = 5 cm. hₛ ist länger als h.'),
+        J('Für die Mantellinie eines Kegels gilt: s = r + h.',false,'Pythagoras: s = √(r² + h²). Man darf nicht einfach addieren.'),
+        J('Eine quadratische Pyramide hat 4 Flächen.',false,'Sie hat 5 Flächen: 1 Quadrat und 4 Dreiecke.')]}},
+    {name:'Sarkophag',icon:'⚱️',type:'input',n:3,task:'Rechne mit der π-Taste. Runde auf eine Stelle nach dem Komma.',hint:'Schreibe zuerst die Formel auf. Setze den Radius ein, nicht den Durchmesser. Runde erst am Ende.',pool:{basis:genBasis,standard:genStandard,profi:genProfi}},
+    {name:'Schatztruhe',icon:'🧰',type:'choice',n:3,task:'Nur eine Antwort öffnet die Truhe.',hint:'Mache eine Skizze. Welche Formel passt? Brauchst du r oder d, h oder hₛ bzw. s?',pool:{
+      basis:[
+        C('Ein Aquarium (Quader) ist 50 cm lang, 30 cm breit und 40 cm hoch. Wie viel Wasser passt hinein?',['60 Liter','V = 50 · 30 · 40 = 60 000 cm³. 1 Liter = 1 000 cm³, also 60 Liter.'],['120 Liter','50 + 30 + 40 = 120. Beim Volumen multipliziert man.'],['6 Liter','Umrechnungsfehler: 1 Liter = 1 000 cm³, nicht 10 000 cm³.']),
+        C('Ein Dreiecksprisma hat die Katheten 6 cm und 4 cm und ist 10 cm lang. Welche Rechnung liefert das Volumen?',['6 · 4 : 2 · 10','G = 6 · 4 : 2 = 12 cm², V = G · h = 120 cm³.'],['6 · 4 · 10','„: 2“ vergessen. Das wäre ein Quader.'],['(6 + 4) · 10','Beim Volumen addiert man die Seiten nicht.']),
+        C('Eine Dose (Zylinder) hat d = 8 cm und h = 10 cm. Welcher Ansatz stimmt für das Volumen?',['π · 4² · 10','r = d : 2 = 4 cm. V = π · r² · h.'],['π · 8² · 10','Durchmesser statt Radius. Das Ergebnis wäre 4-mal so groß.'],['2 · π · 4 · 10','Das ist die Mantelfläche, nicht das Volumen.']),
+        C('Ein Würfel hat die Oberfläche O = 54 cm². Wie lang ist eine Kante?',['3 cm','Eine Fläche: 54 : 6 = 9 cm². Kante: √9 = 3 cm.'],['9 cm','9 cm² ist die Fläche einer Seite, nicht die Kante.'],['13,5 cm','54 : 4 ist falsch: Ein Würfel hat 6 Flächen.']),
+        C('Welche Einheit passt zum Volumen eines Kartons?',['cm³','Volumen misst man in Würfeln: cm³.'],['cm²','cm² ist die Einheit für Flächen.'],['cm','cm ist die Einheit für Längen.'])],
+      standard:[
+        C('Ein Kegel und ein Zylinder haben die gleiche Grundfläche und die gleiche Höhe. Der Zylinder fasst 900 ml. Wie viel fasst der Kegel?',['300 ml','Der Kegel hat ein Drittel: 900 : 3 = 300 ml.'],['450 ml','Nicht die Hälfte. Beim Kegel ist es ein Drittel.'],['900 ml','Der Kegel ist kleiner als der Zylinder: V = ⅓ · G · h.']),
+        C('Eine quadratische Pyramide hat a = 6 cm und h = 10 cm. Welche Rechnung liefert das Volumen?',['6² · 10 : 3','V = ⅓ · a² · h = 36 · 10 : 3 = 120 cm³.'],['6² · 10','⅓ vergessen.'],['6 · 10 : 3','Die Grundfläche ist ein Quadrat: G = a² = 36 cm², nicht 6.']),
+        C('Ein Zylinder hat r = 5 cm und h = 10 cm. Welche Rechnung liefert die Oberfläche?',['2 · π · 5² + 2 · π · 5 · 10','2 Kreise und der Mantel: O = 2 · G + M.'],['π · 5² + 2 · π · 5 · 10','Nur ein Kreis gezählt. Der Zylinder hat Boden und Deckel.'],['2 · π · 5² · 10','Man addiert die Flächen, man multipliziert sie nicht.']),
+        C('Ein Glas (Zylinder) mit r = 4 cm soll 500 ml fassen. Wie hoch muss es mindestens sein?',['etwa 10 cm','h = V : (π · r²) = 500 : (π · 16) ≈ 9,9 cm.'],['etwa 31 cm','500 : 16 = 31,25. Hier fehlt π.'],['etwa 40 cm','500 : (π · 4) ≈ 39,8. Hier fehlt das Quadrat: r² = 16.']),
+        C('Zylinder und Kegel haben r = 3 cm und h = 6 cm. Eine Kugel hat r = 3 cm. Welcher Körper hat das größte Volumen?',['der Zylinder','Zylinder: π · 9 · 6 ≈ 169,6 cm³. Kugel ≈ 113,1 cm³, Kegel ≈ 56,5 cm³.'],['die Kugel','Kugel: 4/3 · π · 27 ≈ 113,1 cm³. Der Zylinder hat mehr.'],['der Kegel','Der Kegel hat nur ein Drittel vom Zylinder: ≈ 56,5 cm³.'])],
+      profi:[
+        C('Eine quadratische Pyramide hat a = 10 cm und h = 12 cm. Welche Rechnung liefert hₛ?',['√(12² + 5²)','hₛ = √(h² + (a : 2)²) = √169 = 13 cm.'],['√(12² + 10²)','Man braucht a : 2 = 5 cm, nicht a.'],['12 + 5','Pythagoras: Die Quadrate addieren, dann die Wurzel ziehen.']),
+        C('Ein Kegel hat r = 6 cm und h = 8 cm. Wie groß ist die Mantelfläche?',['π · 6 · 10 ≈ 188,5 cm²','s = √(6² + 8²) = 10 cm. M = π · r · s.'],['π · 6 · 8 ≈ 150,8 cm²','Höhe h statt Mantellinie s.'],['π · 6² + π · 6 · 10 ≈ 301,6 cm²','Das ist die Oberfläche mit Grundfläche.']),
+        C('Der Radius einer Kugel wird verdoppelt. Was passiert mit der Oberfläche?',['Sie wird 4-mal so groß.','O = 4 · π · r². r² wird 2² = 4-mal so groß.'],['Sie wird 2-mal so groß.','Der Radius steht im Quadrat.'],['Sie wird 8-mal so groß.','8-mal so groß wird das Volumen (r³).']),
+        C('Ein Zelt ist eine quadratische Pyramide ohne Boden: a = 4 m und hₛ = 3 m. Wie viel Stoff braucht man?',['24 m²','4 Dreiecke: 4 · 4 · 3 : 2 = 24 m².'],['48 m²','„: 2“ bei der Dreiecksfläche vergessen.'],['40 m²','Der Boden (16 m²) gehört nicht dazu.']),
+        C('Ein Kegel hat V = 100 cm³. Ein Zylinder hat die gleiche Grundfläche und die gleiche Höhe. Wie groß ist sein Volumen?',['300 cm³','Der Zylinder hat 3-mal so viel Volumen wie der Kegel.'],['33,3 cm³','Umgekehrt: Der Kegel ist ein Drittel vom Zylinder.'],['100 cm³','Der Zylinder ist größer als der Kegel.'])]}}
+  ],
+  rules:[['Prisma und Zylinder','V = G · h','Zylinder: V = π · r² · h'],['Pyramide und Kegel','V = ⅓ · G · h','Ein Drittel vom passenden Prisma bzw. Zylinder'],['Typische Falle','r = d : 2','Für den Mantel brauchst du hₛ bzw. s (Pythagoras), nicht h.']],
+  t:{skip:'Intro überspringen ⏭',choose:'Wähle dein Niveau:',hint:'Hilfekarte',door:'Tür',
+    locked:'Die Tür bleibt zu. Euch fehlen noch Ziffern.',yes:'✔ Richtig',no:'✖ Falsch',send:'Senden',right:'Richtig!',
+    wrong:'Leider falsch.',solution:'Lösung',digit:'Ziffer',lock:'Zahlenschloss',code:'Stellt den Code ein.',unlock:'🔓 Öffnen',
+    back:'Zurück in die Kammer',close:'Schließen',winTitle:'GESCHAFFT!',loseTitle:'GAME OVER',timeLeft:'Restzeit',
+    score:'Richtig',mistakes:'Fehler',hints:'Hilfekarten',review:'Fehler ansehen',rules:'Das merkt ihr euch',
+    once:'Dieses Spiel ist auf diesem Gerät abgeschlossen.',again:'Noch einmal spielen',level:'Niveau',
+    later:'Am Ende bekommst du eine zweite Chance.',secondTitle:'Zweite Chance',secondInfo:'Ohne Strafe. Jede falsche Aufgabe bekommt einen zweiten Versuch.',
+    newStatement:'neue Aussage zum gleichen Thema',firstTry:'Deine erste Antwort',firstStatement:'Deine erste Aussage',fixed:'Korrigiert!',notFixed:'Wieder falsch.',
+    corrected:'Korrigiert',noMistakes:'Keine Fehler – stark!',nextLevel:'Die nächste Kammer wartet:',fixFirst:'Nutze zuerst die zweite Chance.',
+    overview:'Gesamtauswertung',result:'Ergebnis',won:'entkommen',lost:'nicht geschafft',
+    fbPerfect:'Super! Alles beim ersten Versuch richtig.',fbAllFixed:'Sehr gut! Du hast alle Fehler selbst korrigiert.',
+    fbMost:'Gut! Du hast viele Fehler selbst korrigiert. Lerne die Merksätze unten.',fbFew:'Lerne die Merksätze unten und rechne die Aufgaben mit Fehlern noch einmal.',
+    fbPractice:'Die meisten Fehler hattest du bei:',
+    name:'Dein Name',namePh:'Vorname',player:'Spieler/in',nextLevelLose:'Neuer Versuch in der nächsten Kammer:',fullscreen:'Vollbild'}
+};
+/*GAME_END*/
+
+/*ENGINE : nicht ändern*/
+const $=s=>document.querySelector(s), T=GAME.t, V=GAME.villain, KEY='escape:'+GAME.id;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const mmss=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
+let S=null, wheel=[0,0,0], cool=false;
+const STORE=(()=>{try{return window.sessionStorage}catch(e){return null}})();
+try{localStorage.removeItem('escape:koerper-grab-k10-v1')}catch(e){}
+function load(){try{const s=JSON.parse(STORE.getItem(KEY));if(s&&s.tasks&&s.deadline){s.fix=s.fix||{};s.hist=s.hist||[];S=s}}catch(e){}return S}
+function save(){try{STORE.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function reset(){try{STORE.removeItem(KEY)}catch(e){}S=null;wheel=[0,0,0];render();window.scrollTo(0,0)}
+const TIMED=GAME.time>0;
+const left=()=>TIMED?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):1;
+const solved=i=>Object.keys(S.ans[i]).length===S.tasks[i].length;
+const allSolved=()=>[0,1,2].every(solved);
+const show=a=>typeof a==='number'&&GAME.lang!=='en'?String(a).replace('.',','):String(a);
+const solution=(st,it)=>st.type==='judge'?(it.ok?T.yes:T.no):st.type==='choice'?it.o.find(o=>o.ok).t:show(it.a[0])+(it.unit?' '+it.unit:'');
+
+function toNum(s){
+  s=String(s).replace(/\s/g,'').replace('−','-');
+  if(GAME.lang!=='en'){if(/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.')}
+  return /^-?\d+(\.\d+)?$/.test(s)?Number(s):null;
+}
+function matches(it,raw){
+  let v=String(raw).trim();
+  if(it.unit&&v.toLowerCase().endsWith(it.unit.toLowerCase()))v=v.slice(0,-it.unit.length);
+  const clean=s=>{s=String(s).trim().replace(/\s+/g,' ').replace(/[.!]$/,'');return it.strict?s:s.toLocaleLowerCase(GAME.lang)};
+  return it.a.some(a=>{
+    const n=typeof a==='number'?a:toNum(a);
+    if(n===null)return clean(v)===clean(a);
+    const m=toNum(v);return m!==null&&Math.abs(m-n)<=(it.tol||1e-9);
+  });
+}
+function draw(st,level){
+  let p=st.pool[level];p=shuffle(typeof p==='function'?p():p);
+  if(st.type==='judge'){
+    const f=p.filter(x=>!x.ok),k=Math.min(f.length,2+(Math.random()*2|0));
+    p=shuffle([...f.slice(0,k),...p.filter(x=>x.ok).slice(0,st.n-k)]);
+  }else p=p.slice(0,st.n);
+  return st.type==='choice'?p.map(x=>({...x,o:shuffle(x.o)})):p;
+}
+
+function say(text){
+  const m=document.createElement('div');m.className='msg';m.textContent=V.name+': '+text;
+  const c=$('#chat');c.append(m);while(c.children.length>2)c.firstChild.remove();setTimeout(()=>m.remove(),4500);
+}
+function anim(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),600)}
+function penaltyFx(sec){
+  const el=$('#timer');if(!el)return;
+  const p=document.createElement('b');p.className='pen';p.textContent='−'+mmss(sec);el.append(p);setTimeout(()=>p.remove(),1600);
+}
+function mistake(area){S.mistakes++;S.err[area]++;if(TIMED)S.deadline-=GAME.penalty*1000}
+function punish(){
+  if(GAME.fx){anim($('#flash'),'on');anim($('#panel'),'shake')}
+  if(TIMED)penaltyFx(GAME.penalty);say(shuffle(V.taunts)[0]);
+}
+/* Vor jeder Aktion: neuesten Stand holen, Zeit prüfen */
+function act(){
+  load();if(!S)return false;
+  if(S.result){render();return false}
+  if(TIMED&&left()<=0){finish(false);return false}
+  return true;
+}
+
+async function intro(){
+  $('#hud').hidden=true;
+  $('#app').innerHTML=`<h1>${esc(GAME.title)}</h1><div class="term" id="term"></div><div class="row"><button class="btn" id="skip">${esc(T.skip)}</button></div><div id="brief" class="card" hidden></div>`;
+  const term=$('#term'),skipBtn=$('#skip'),b=$('#brief');let skip=false;skipBtn.onclick=()=>skip=true;
+  for(const line of V.intro){
+    const d=document.createElement('div');if(!line.startsWith('>'))d.className='v';term.append(d);
+    for(let i=1;i<=line.length&&!skip&&term.isConnected;i++){d.textContent=line.slice(0,i);await sleep(24)}
+    if(!term.isConnected)return;
+    d.textContent=line;if(!skip)await sleep(350);
+  }
+  skipBtn.hidden=true;b.hidden=false;
+  b.innerHTML=`<p>${esc(V.brief)}</p><label class="lab" for="name">${esc(T.name)}</label><input id="name" maxlength="30" autocomplete="off" spellcheck="false" placeholder="${esc(T.namePh)}"><p><b>${esc(T.choose)}</b></p><div class="row">${Object.entries(GAME.levels).map(([k,[n,d]])=>`<button class="btn" data-level="${k}">${esc(n)}<small>${esc(d)}</small></button>`).join('')}</div><div class="row">${fsBtn()}</div>`;
+  const nm=$('#name');nm.focus({preventScroll:true});bindFs(b);
+  b.querySelectorAll('[data-level]').forEach(x=>x.onclick=()=>{const n=nm.value.trim();if(!n){anim(nm,'shake');nm.focus();return}start(x.dataset.level,n)});
+}
+const fsOk=!!document.fullscreenEnabled;
+const fsBtn=()=>fsOk?`<button class="btn fsb" data-fs>⛶ ${esc(T.fullscreen)}</button>`:'';
+function bindFs(root){root.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>b.remove())}catch(e){b.remove()}})}
+const LV=Object.keys(GAME.levels);
+const round=(level,hist,name)=>({name,level,tasks:GAME.stations.map(s=>draw(s,level)),ans:[{},{},{}],code:[0,1,2].map(()=>Math.random()*10|0),
+  deadline:Date.now()+GAME.time*1000,mistakes:0,hints:{},err:[0,0,0,0],result:null,fix:{},hist});
+function start(level,name){
+  if(load())return render();
+  S=round(level,[],name);save();render();say(V.start);
+}
+/* Nächstes Niveau: Ergebnis merken, neue Runde mit neuer Zeit */
+function nextLevel(){
+  load();if(!S||!S.result)return;
+  const nx=LV[LV.indexOf(S.level)+1];if(!nx||!allFixed())return;
+  wheel=[0,0,0];S=round(nx,[...S.hist,summary()],S.name);save();render();window.scrollTo(0,0);say(V.next);
+}
+function render(){
+  closeModal();
+  if(!S)return intro();
+  if(S.result)return end();
+  hud();room();
+}
+function hud(){
+  const h=$('#hud');h.hidden=false;
+  h.innerHTML=`<b>👤 ${esc(S.name||'')} · ${esc(GAME.levels[S.level][0])}</b>${TIMED?`<div id="timer" role="timer"><span>${mmss(left())}</span></div>`:''}<div>${fsBtn()}${GAME.stations.map((s,i)=>`<span class="slot ${solved(i)?'lit':''}" title="${esc(s.name)}">${solved(i)?S.code[i]:'–'}</span>`).join('')}</div>`;
+  bindFs(h);tick();
+}
+function room(){
+  const app=$('#app');
+  app.innerHTML=SCENE()+`<div class="row">${GAME.stations.map((s,i)=>`<button class="btn ${solved(i)?'ok':''}" data-s="${i}">${s.icon} ${esc(s.name)}${solved(i)?' ✓':''}</button>`).join('')}<button class="btn ${allSolved()?'ok':''}" data-s="3">🚪 ${esc(T.door)}</button></div>`;
+  app.querySelectorAll('[data-s]').forEach(el=>{
+    const i=+el.dataset.s,go=()=>i<3?station(i):door();el.onclick=go;
+    if(el.tagName!=='BUTTON')el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+  });
+}
+const head=title=>`<div class="head"><h2>${esc(title)}</h2><button class="btn" data-close aria-label="${esc(T.close)}">✕</button></div>`;
+function openModal(html,keep){
+  const m=$('#modal'),y=m.scrollTop;$('#panel').innerHTML=html;m.hidden=false;$('#app').inert=true;m.scrollTop=keep?y:0;
+  $('#panel').querySelectorAll('[data-close]').forEach(b=>b.onclick=back);
+}
+function closeModal(){$('#modal').hidden=true;$('#app').inert=false}
+function back(){closeModal();if(S&&!S.result)room()}
+
+function station(i,keep){
+  if(!act())return;
+  const st=GAME.stations[i],items=S.tasks[i],ans=S.ans[i],cur=items.findIndex((_,j)=>!ans[j]);
+  let h=head(st.icon+' '+st.name)+`<p>${esc(st.task)}</p>`;
+  if(S.hints[i])h+=`<div class="why ok">💡 ${esc(st.hint)}</div>`;
+  else if(!solved(i))h+=`<button class="btn warn" id="hint">💡 ${esc(T.hint)}${TIMED?' −'+mmss(GAME.hintCost):''}</button>`;
+  items.forEach((it,j)=>{
+    const a=ans[j];
+    if(st.type==='input'&&!a&&j!==cur)return;
+    h+=`<div class="card">${it.fig||''}<p><b>${j+1}.</b> ${esc(it.q)}</p>`;
+    if(st.type==='choice'){
+      h+=it.o.map((o,k)=>{const mark=a&&+a.v===k;return `<button class="opt ${mark?(a.ok?'ok':'bad'):''}" data-j="${j}" data-v="${k}" ${a?'disabled':''}>${mark?(a.ok?'✓ ':'✗ '):''}${esc(o.t)}${mark&&a.ok?`<small>${esc(o.why)}</small>`:''}</button>`}).join('');
+      if(a&&!a.ok)h+=`<div class="why"><b>${esc(T.wrong)}</b> ${esc(T.later)}</div>`;
+    }else if(a){
+      h+=`<div class="why ${a.ok?'ok':''}"><b>${esc(a.ok?T.right:T.wrong)}</b> ${st.type==='input'?`(${esc(a.v)}) `:''}${esc(a.ok?it.why:T.later)}</div>`;
+    }else if(st.type==='judge'){
+      h+=`<div class="row"><button class="btn ok" data-j="${j}" data-v="1">${esc(T.yes)}</button><button class="btn bad" data-j="${j}" data-v="0">${esc(T.no)}</button></div>`;
+    }else{
+      h+=`<div class="row"><input id="in" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(it.q)}"><span>${esc(it.unit||'')}</span><button class="btn" id="send">${esc(T.send)}</button></div>`;
+    }
+    h+='</div>';
+  });
+  if(solved(i))h+=`<div class="card unlock">🔓 ${esc(T.digit)} ${i+1}: <b>${S.code[i]}</b><div class="row"><button class="btn ok" data-close>${esc(T.back)}</button></div></div>`;
+  openModal(h,keep);
+  const hint=$('#hint');
+  if(hint)hint.onclick=()=>{
+    if(!act()||S.hints[i])return;
+    S.hints[i]=1;if(TIMED)S.deadline-=GAME.hintCost*1000;save();
+    if(TIMED&&left()<=0)return finish(false);
+    station(i,true);if(TIMED)penaltyFx(GAME.hintCost);
+  };
+  $('#panel').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>answer(i,+b.dataset.j,b.dataset.v));
+  const send=$('#send');
+  if(send){
+    const input=$('#in'),go=()=>input.value.trim()?answer(i,cur,input.value.trim()):anim(input,'shake');
+    send.onclick=go;input.onkeydown=e=>{if(e.key==='Enter')go()};input.focus({preventScroll:true});
+  }
+}
+function answer(i,j,v){
+  if(!act()||S.ans[i][j])return;
+  const st=GAME.stations[i],it=S.tasks[i][j];
+  const ok=st.type==='judge'?(v==='1')===it.ok:st.type==='choice'?!!it.o[+v].ok:matches(it,v);
+  S.ans[i][j]={ok,v};if(!ok)mistake(i);save();
+  if(TIMED&&left()<=0)return finish(false);
+  hud();station(i,true);
+  if(!ok)punish();
+  if(solved(i))say(V.solved+' ('+T.digit+' '+(i+1)+': '+S.code[i]+')');
+}
+function door(){
+  if(!act())return;
+  if(!allSolved()){say(T.locked);anim($('#app'),'shake');return}
+  openModal(head('🔒 '+T.lock)+`<p>${esc(T.code)}</p><div class="row">${[0,1,2].map(w=>`<div class="wheel"><button class="btn" data-w="${w}" data-d="1" aria-label="${esc(T.digit)} ${w+1} +">▲</button><output id="w${w}">${wheel[w]}</output><button class="btn" data-w="${w}" data-d="9" aria-label="${esc(T.digit)} ${w+1} −">▼</button><small>${esc(GAME.stations[w].name)}</small></div>`).join('')}</div><div class="row"><button class="btn ok" id="unlock">${esc(T.unlock)}</button></div>`);
+  $('#panel').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=+b.dataset.w;wheel[w]=(wheel[w]+ +b.dataset.d)%10;$('#w'+w).textContent=wheel[w]});
+  $('#unlock').onclick=()=>{
+    if(cool||!act())return;
+    if(wheel.every((v,w)=>v===S.code[w]))return finish(true);
+    mistake(3);save();
+    if(TIMED&&left()<=0)return finish(false);
+    hud();punish();cool=true;setTimeout(()=>cool=false,1200);
+  };
+}
+function finish(win){
+  if(!S||S.result)return;
+  S.result={win,left:win?left():0,at:new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})};save();$('#chat').textContent='';say(win?V.win:V.lose);end();
+}
+const wrongList=()=>S.tasks.flatMap((items,i)=>items.map((it,j)=>({i,j,key:i+'-'+j,st:GAME.stations[i],it,a:S.ans[i][j]}))).filter(x=>x.a&&!x.a.ok);
+const allFixed=()=>wrongList().every(x=>S.fix[x.key]&&S.fix[x.key].ans);
+function summary(){
+  const all=S.tasks.flat().length,right=S.ans.reduce((n,a)=>n+Object.values(a).filter(x=>x.ok).length,0),w=wrongList();
+  return{level:S.level,win:S.result.win,left:S.result.left,right,all,mistakes:S.mistakes,hints:Object.keys(S.hints).length,
+    wrong:w.length,fixed:w.filter(x=>S.fix[x.key]&&S.fix[x.key].ans&&S.fix[x.key].ans.ok).length,err:[...S.err]};
+}
+/* Zweite Chance: Richtig/Falsch bekommt eine neue Aussage, die anderen Aufgaben kommen noch einmal */
+function prepareFix(){
+  let ch=false;
+  wrongList().forEach(x=>{
+    if(S.fix[x.key])return;
+    const f={};
+    if(x.st.type==='judge'){
+      let p=x.st.pool[S.level];p=typeof p==='function'?p():p;
+      const used=new Set([...S.tasks[x.i].map(t=>t.q),...Object.values(S.fix).filter(o=>o.alt).map(o=>o.alt.q)]);
+      f.alt=shuffle(p.filter(t=>!used.has(t.q)))[0]||x.it;
+    }
+    S.fix[x.key]=f;ch=true;
+  });
+  if(ch)save();
+}
+function fixAnswer(key,v){
+  load();if(!S||!S.result)return;
+  const x=wrongList().find(w=>w.key===key),f=S.fix[key];if(!x||!f||f.ans)return;
+  const it=f.alt||x.it,st=x.st;
+  f.ans={ok:st.type==='judge'?(v==='1')===it.ok:st.type==='choice'?!!it.o[+v].ok:matches(it,v),v};
+  save();end(true);
+  const nx=document.querySelector('.fix input');if(nx)nx.focus({preventScroll:true});
+}
+function fixCard(x,n){
+  const f=S.fix[x.key],st=x.st,it=f.alt||x.it,a=f.ans;
+  let h=`<div class="card fix"><p class="mut">${n}. ${esc(st.icon+' '+st.name)}${f.alt?' · '+esc(T.newStatement):''}</p>${it.fig||''}<p><b>${esc(it.q)}</b></p>`;
+  if(st.type==='choice'){
+    h+=it.o.map((o,k)=>{const first=+x.a.v===k,mine=a&&+a.v===k,show=a&&(o.ok||mine);
+      return `<button class="opt ${show?(o.ok?'ok':'bad'):''}" data-fix="${x.key}" data-v="${k}" ${a||first?'disabled':''}>${first&&!a?'✗ ':show?(o.ok?'✓ ':'✗ '):''}${esc(o.t)}${first&&!a?`<small>${esc(T.firstTry)}</small>`:''}${show?`<small>${esc(o.why)}</small>`:''}</button>`}).join('');
+  }else if(!a){
+    if(st.type==='judge')h+=`<div class="row"><button class="btn ok" data-fix="${x.key}" data-v="1">${esc(T.yes)}</button><button class="btn bad" data-fix="${x.key}" data-v="0">${esc(T.no)}</button></div>`;
+    else h+=`<p class="mut">${esc(T.firstTry)}: ${esc(x.a.v)}${x.it.unit?' '+esc(x.it.unit):''}</p><div class="row"><input data-fixin="${x.key}" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${esc(it.q)}"><span>${esc(it.unit||'')}</span><button class="btn" data-fixsend="${x.key}">${esc(T.send)}</button></div>`;
+  }
+  if(a){
+    if(st.type!=='choice')h+=`<div class="why ${a.ok?'ok':''}"><b>${esc(a.ok?T.fixed:T.notFixed)}</b> ${st.type==='input'?`(${esc(a.v)}) `:''}${a.ok?'':`${esc(T.solution)}: ${esc(solution(st,it))}. `}${esc(it.why)}</div>`;
+    else h+=`<div class="why ${a.ok?'ok':''}"><b>${esc(a.ok?T.fixed:T.notFixed)}</b></div>`;
+    if(f.alt)h+=`<div class="why info"><b>${esc(T.firstStatement)}:</b> ${esc(x.it.q)}<br>${esc(T.solution)}: ${esc(solution(st,x.it))}. ${esc(x.it.why)}</div>`;
+  }
+  return h+'</div>';
+}
+function feedback(rows){
+  const w=rows.reduce((n,r)=>n+r.wrong,0),fx=rows.reduce((n,r)=>n+r.fixed,0),err=[0,1,2,3].map(i=>rows.reduce((n,r)=>n+r.err[i],0));
+  const names=[...GAME.stations.map(s=>s.name),T.lock],m=Math.max(...err.slice(0,3));
+  let t=w===0?T.fbPerfect:fx===w?T.fbAllFixed:fx>=w/2?T.fbMost:T.fbFew;
+  if(m>0)t+=' '+T.fbPractice+' '+names[err.indexOf(m)]+'.';
+  return t;
+}
+function end(keep){
+  closeModal();$('#hud').hidden=true;prepareFix();
+  const y=window.scrollY,R=S.result,w=wrongList(),me=summary(),nx=LV[LV.indexOf(S.level)+1],done=allFixed();
+  const stats=[...(TIMED?[[mmss(R.left),T.timeLeft]]:[]),[me.right+'/'+me.all,T.score],[S.mistakes,T.mistakes],[me.hints,T.hints],[GAME.levels[S.level][0],T.level]];
+  const fixedTxt=`${T.corrected}: ${me.fixed} / ${me.wrong}`;
+  let h=`<h1 style="color:var(--${R.win?'ok':'bad'})">${esc(R.win?T.winTitle:T.loseTitle)}</h1><p>${esc(V.name)}: ${esc(R.win?V.win:V.lose)}</p><p><b>👤 ${esc(T.player)}: ${esc(S.name||'')}</b>${R.at?` · ${esc(R.at)}`:''}</p>
+  <div class="row">${stats.map(([v,l])=>`<div class="card"><h2>${esc(v)}</h2>${esc(l)}</div>`).join('')}</div>
+  <p>${[...GAME.stations.map(s=>s.name),T.lock].map((n,i)=>`${esc(n)}: ${S.err[i]}`).join(' · ')}</p>`;
+  if(w.length){
+    h+=`<h2>🔁 ${esc(T.secondTitle)}</h2><p>${esc(T.secondInfo)}</p>${w.map((x,n)=>fixCard(x,n+1)).join('')}`;
+    if(done)h+=`<div class="why ok"><b>${esc(fixedTxt)}</b></div>`;
+  }else h+=`<div class="why ok"><b>${esc(T.noMistakes)}</b></div>`;
+  if(nx){
+    h+=`<div class="card unlock">${esc(R.win?T.nextLevel:T.nextLevelLose)}<div class="row"><button class="btn ok" id="next" ${done?'':'disabled'}>➜ ${esc(GAME.levels[nx][0])}<small>${esc(GAME.levels[nx][1])}</small></button></div>${done?'':`<p class="mut">${esc(T.fixFirst)}</p>`}</div>`;
+  }else if(done){
+    const rows=[...S.hist,me];
+    h+=`<h2>📊 ${esc(T.overview)}</h2><div class="card tbl-wrap"><table class="tbl"><tr><th>${esc(T.level)}</th>${TIMED?`<th>${esc(T.result)}</th><th>${esc(T.timeLeft)}</th>`:''}<th>${esc(T.score)}</th><th>${esc(T.corrected)}</th></tr>
+    ${rows.map(r=>`<tr><td>${esc(GAME.levels[r.level][0])}</td>${TIMED?`<td>${esc(r.win?T.won:T.lost)}</td><td>${mmss(r.left)}</td>`:''}<td>${r.right}/${r.all}</td><td>${r.fixed}/${r.wrong}</td></tr>`).join('')}</table></div>
+    <div class="why info">${esc(feedback(rows))}</div>`;
+  }
+  if(!nx)h+=`<h2>${esc(T.rules)}</h2>${GAME.rules.map(([a,b,c])=>`<div class="card"><b>${esc(a)}</b><h2>${esc(b)}</h2>${esc(c)}</div>`).join('')}`;
+  if(!nx)h+=GAME.once?`<p id="once" class="mut">${esc(T.once)}</p>`:`<div class="row"><button class="btn" id="again">${esc(T.again)}</button></div>`;
+  $('#app').innerHTML=h;
+  window.scrollTo(0,keep?y:0);
+  $('#app').querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>fixAnswer(b.dataset.fix,b.dataset.v));
+  $('#app').querySelectorAll('[data-fixsend]').forEach(b=>{
+    const k=b.dataset.fixsend,inp=$(`[data-fixin="${k}"]`),go=()=>inp.value.trim()?fixAnswer(k,inp.value.trim()):anim(inp,'shake');
+    b.onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()};
+  });
+  const next=$('#next');if(next)next.onclick=nextLevel;
+  /* Lehrkraft-Reset: 5x auf den Schlusssatz tippen */
+  let taps=0;const once=$('#once');if(once)once.onclick=()=>{if(++taps>=5)reset()};
+  const again=$('#again');if(again)again.onclick=reset;
+}
+function tick(){
+  if(!TIMED||!S||S.result)return;
+  const t=left(),el=$('#timer');
+  if(el){el.firstChild.textContent=mmss(t);el.classList.toggle('danger',t<=60)}
+  if(t<=0)finish(false);
+}
+/* Selbsttest: __validate() muss [] liefern */
+window.__validate=(runs=300)=>{
+  const bad=new Set();
+  GAME.stations.forEach(st=>Object.keys(GAME.levels).forEach(lv=>{
+    for(let r=0;r<runs;r++){
+      const d=draw(st,lv),at=st.name+'/'+lv+': ';
+      if(d.length!==st.n){bad.add(at+'zu wenige Aufgaben');break}
+      if(new Set(d.map(x=>x.q+(x.fig||''))).size!==d.length)bad.add(at+'doppelte Aufgabe');
+      const f=d.filter(x=>!x.ok).length;
+      if(st.type==='judge'&&(f<2||f>3))bad.add(at+'Mischung wahr/falsch');
+      d.forEach(it=>{
+        if(st.type==='judge'&&(typeof it.ok!=='boolean'||!it.why))bad.add(at+'ok/why fehlt: '+it.q);
+        if(st.type==='choice'&&(it.o.length!==3||it.o.filter(o=>o.ok).length!==1||new Set(it.o.map(o=>o.t)).size!==3||it.o.some(o=>!o.why)))bad.add(at+'Optionen: '+it.q);
+        if(st.type==='input'&&(!it.why||!it.a.length||!it.a.every(a=>matches(it,show(a)))))bad.add(at+'Antwort/why: '+it.q);
+      });
+    }
+  }));
+  return [...bad];
+};
+
+/*SCENE_START : pro Thema neu zeichnen. Pflicht: je ein Element class="hot" mit data-s="0","1","2" und "3" (Tür)*/
+function SCENE(){
+  const ring=i=>solved(i)?'#7be495':'#8a6a3c', g=i=>`class="hot" data-s="${i}" tabindex="0" role="button" aria-label="${esc(i<3?GAME.stations[i].name:T.door)}"`;
+  const label=(x,i,t)=>`<text x="${x}" y="384" font-size="26" font-weight="700" text-anchor="middle" fill="${solved(i)?'#7be495':'#f5ead3'}">${esc(t)}${solved(i)?' ✓':''}</text>`;
+  const torch=x=>`<rect x="${x-5}" y="120" width="10" height="44" rx="3" fill="#5a3d1f"/><path d="M${x} 82c-14 18-10 32 0 40c10-8 14-22 0-40z" fill="#ff9d2e"/><path d="M${x} 98c-6 9-4 16 0 20c4-4 6-11 0-20z" fill="#ffe08a"/>`;
+  return `<svg class="scene" viewBox="0 0 800 420" role="group" aria-label="${esc(GAME.title)}">
+  <defs><radialGradient id="glow" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#5b4122"/><stop offset="1" stop-color="#1c1309"/></radialGradient></defs>
+  <rect width="800" height="340" fill="url(#glow)"/>
+  <g stroke="#2a1d0f" stroke-width="2" opacity=".55">${[60,120,180,240,300].map(y=>`<path d="M0 ${y}H800"/>`).join('')}${[0,1,2,3,4,5].map(r=>[0,1,2,3,4,5,6,7].map(c=>`<path d="M${c*110+(r%2?55:0)} ${r*60}v60"/>`).join('')).join('')}</g>
+  <rect y="340" width="800" height="80" fill="#2b1d0e"/><path d="M0 345Q120 318 250 342T520 336T800 340V420H0Z" fill="#c9a15e" opacity=".55"/>
+  ${torch(22)}${torch(626)}
+  <g ${g(0)}><rect x="45" y="55" width="210" height="230" rx="6" fill="#d8b77a" stroke="${ring(0)}" stroke-width="6"/>
+   <rect x="60" y="70" width="180" height="200" fill="none" stroke="#8a6a3c" stroke-width="2"/>
+   <g fill="none" stroke="#5a3d1f" stroke-width="4" stroke-linejoin="round">
+    <path d="M78 130H118V100H78Z M78 100L92 88H132L118 100 M118 130L132 118V88"/>
+    <path d="M160 90A18 6 0 1 0 196 90A18 6 0 1 0 160 90 M160 90V128 M196 90V128 M160 128A18 6 0 0 0 196 128"/>
+    <path d="M100 240L78 240L100 170L122 240Z M100 170V240"/>
+    <circle cx="178" cy="205" r="26"/><path d="M152 205A26 8 0 0 0 204 205"/>
+   </g>
+   <text x="150" y="160" font-size="22" text-anchor="middle" fill="#5a3d1f" font-weight="700">V = ?</text></g>
+  <g ${g(1)}><path d="M320 300L300 120Q300 52 360 52Q420 52 420 120L400 300Z" fill="#c8953a" stroke="${ring(1)}" stroke-width="6"/>
+   <ellipse cx="360" cy="108" rx="30" ry="36" fill="#e8c27a" stroke="#6b4b1d" stroke-width="3"/>
+   <path d="M345 100h8M367 100h8M352 124q8 6 16 0" stroke="#3a2610" stroke-width="3" fill="none" stroke-linecap="round"/>
+   <path d="M310 170H410M314 205H406M318 240H402" stroke="#1f5a7a" stroke-width="9"/>
+   <path d="M310 170H410M314 205H406M318 240H402" stroke="#e8c27a" stroke-width="2"/></g>
+  <g ${g(2)}><rect x="455" y="235" width="150" height="85" rx="6" fill="#7a4a1d" stroke="${ring(2)}" stroke-width="6"/>
+   <path d="M455 240Q455 192 530 192Q605 192 605 240Z" fill="#8f5a24" stroke="${ring(2)}" stroke-width="6"/>
+   <path d="M455 262H605M490 196V320M570 196V320" stroke="#d9a441" stroke-width="7"/>
+   <rect x="518" y="250" width="24" height="28" rx="4" fill="#d9a441"/><circle cx="530" cy="262" r="4" fill="#3a2610"/>
+   <path d="M482 226l6 -10l6 10z M562 226l6 -10l6 10z" fill="#f2c14e"/></g>
+  <g ${g(3)}><path d="M650 335V70L715 30L780 70V335Z" fill="#4a3519" stroke="${allSolved()?'#7be495':'#8a6a3c'}" stroke-width="6"/>
+   <rect x="668" y="95" width="94" height="58" rx="6" fill="#1c1309" stroke="#8a6a3c" stroke-width="3"/>
+   ${[0,1,2].map(i=>`<text x="${685+i*30}" y="138" font-size="36" text-anchor="middle" font-family="monospace" font-weight="700" fill="${solved(i)?'#7be495':'#8a6a3c'}">${solved(i)?S.code[i]:'–'}</text>`).join('')}
+   <path d="M715 185L685 245H745Z" fill="none" stroke="#d9a441" stroke-width="4"/>
+   <path d="M715 280V335" stroke="#2b1d0e" stroke-width="3"/>
+   <circle cx="760" cy="290" r="8" fill="#d9a441"/></g>
+  ${label(150,0,GAME.stations[0].name)}${label(360,1,GAME.stations[1].name)}${label(530,2,GAME.stations[2].name)}
+  <text x="715" y="384" font-size="26" font-weight="700" text-anchor="middle" fill="${allSolved()?'#7be495':'#f5ead3'}">Ausgang</text></svg>`;
+}
+/*SCENE_END*/
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)back()});
+addEventListener('storage',e=>{if(e.key!==KEY)return;S=null;load();render()});
+if(new URLSearchParams(location.search).has('reset')){try{STORE.removeItem(KEY);history.replaceState(null,'',location.pathname)}catch(e){}}
+load();render();setInterval(tick,250);
+</script>
+</body>
+</html>
